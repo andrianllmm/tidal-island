@@ -45,6 +45,24 @@ jobs:
           name: windows-installer
           path: installers/*.msi
 
+      - name: Create portable build for itch.io
+        run: |
+          jpackage --type app-image `
+            --input target `
+            --name "Tidal Island" `
+            --main-jar tidal-island.jar `
+            --main-class io.tidalisland.main.Main `
+            --app-version ${{ github.ref_name }} `
+            --vendor "Andrian Lloyd Maagma" `
+            --dest portable
+          tar -czf itch-windows.tar.gz -C portable .
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: itch-windows
+          path: itch-windows.tar.gz
+
   build-macos:
     runs-on: macos-latest
     steps:
@@ -77,6 +95,24 @@ jobs:
         with:
           name: macos-installer
           path: installers/*.dmg
+
+      - name: Create portable build for itch.io
+        run: |
+          jpackage --type app-image \
+            --input target \
+            --name "Tidal Island" \
+            --main-jar tidal-island.jar \
+            --main-class io.tidalisland.main.Main \
+            --app-version ${{ github.ref_name }} \
+            --vendor "Andrian Lloyd Maagma" \
+            --dest portable
+          tar -czf itch-mac.tar.gz -C portable .
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: itch-mac
+          path: itch-mac.tar.gz
 
   build-linux:
     runs-on: ubuntu-latest
@@ -130,6 +166,24 @@ jobs:
             installers/*.deb
             installers/*.rpm
 
+      - name: Create portable build for itch.io
+        run: |
+          jpackage --type app-image \
+            --input target \
+            --name tidal-island \
+            --main-jar tidal-island.jar \
+            --main-class io.tidalisland.main.Main \
+            --app-version ${{ github.ref_name }} \
+            --vendor "Andrian Lloyd Maagma" \
+            --dest portable
+          tar -czf itch-linux.tar.gz -C portable .
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: itch-linux
+          path: itch-linux.tar.gz
+
   create-release:
     needs: [build-windows, build-macos, build-linux]
     runs-on: ubuntu-latest
@@ -147,3 +201,32 @@ jobs:
             linux-installers/*.rpm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-itch:
+    needs: [build-windows, build-macos, build-linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Download portable builds
+        uses: actions/download-artifact@v4
+        with:
+          pattern: itch-*
+          merge-multiple: true
+
+      - name: Install butler
+        run: |
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+
+      - name: Push to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          for channel in windows mac linux; do
+            mkdir -p "builds/$channel"
+            tar -xzf "itch-$channel.tar.gz" -C "builds/$channel"
+            ./butler/butler push "builds/$channel" "andrianllmm/tidal-island:$channel" --userversion "$VERSION"
+          done
