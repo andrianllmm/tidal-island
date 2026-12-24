@@ -20,6 +20,9 @@ public class KeyHandler implements KeyListener {
   /** Records actions that were just pressed this frame. */
   private final Map<Action, Boolean> justPressed = new HashMap<>();
 
+  /** Records actions that were just released this frame. */
+  private final Map<Action, Boolean> justReleased = new HashMap<>();
+
   /**
    * Initializes default key bindings and state.
    */
@@ -54,10 +57,25 @@ public class KeyHandler implements KeyListener {
   }
 
   /**
+   * Returns true only on the frame the action was released.
+   */
+  public boolean isJustReleased(Action action) {
+    return justReleased.getOrDefault(action, false);
+  }
+
+  /**
    * Must be called at the end of each frame.
    */
   public void endFrame() {
     justPressed.clear();
+    justReleased.clear();
+  }
+
+  /**
+   * Clears all held keys. Use when key releases may have been missed.
+   */
+  public void releaseAll() {
+    heldDown.replaceAll((action, down) -> false);
   }
 
   @Override
@@ -91,6 +109,9 @@ public class KeyHandler implements KeyListener {
 
   /** Marks an action as released. */
   private void markReleased(Action action) {
+    if (heldDown.getOrDefault(action, false)) {
+      justReleased.put(action, true);
+    }
     heldDown.put(action, false);
   }
 }

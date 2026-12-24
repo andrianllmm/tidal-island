@@ -1,8 +1,5 @@
 package io.tidalisland.config;
 
-import java.awt.DisplayMode;
-import java.awt.GraphicsDevice;
-import java.awt.GraphicsEnvironment;
 import java.util.Random;
 
 /**
@@ -54,15 +51,6 @@ public final class Config {
     return instance;
   }
 
-
-  /**
-   * Gets the native fullscreen dimensions.
-   */
-  public static int[] getFullscreenDimensions() {
-    GraphicsDevice gd = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
-    DisplayMode dm = gd.getDisplayMode();
-    return new int[] {dm.getWidth(), dm.getHeight()};
-  }
 
   public ConfigData getData() {
     return data;

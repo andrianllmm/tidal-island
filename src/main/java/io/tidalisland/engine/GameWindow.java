@@ -58,13 +58,11 @@ public class GameWindow extends Frame {
       }
     });
 
-    // Handle window resize
-    addComponentListener(new ComponentAdapter() {
+    // Keep the viewport in sync with the actual canvas size, windowed or fullscreen
+    canvas.addComponentListener(new ComponentAdapter() {
       @Override
       public void componentResized(ComponentEvent e) {
-        if (!isFullscreen) {
-          Config.get().updateScreenDimensions(canvas.getWidth(), canvas.getHeight());
-        }
+        syncViewport();
       }
     });
   }
@@ -90,22 +88,19 @@ public class GameWindow extends Frame {
     }
 
     try {
+      isFullscreen = true; // set first so a failure below can be rolled back
+
       dispose();
       setUndecorated(true);
       setResizable(false);
 
       graphicsDevice.setFullScreenWindow(this);
 
-      int[] dimensions = Config.getFullscreenDimensions();
-      canvas.setSize(dimensions[0], dimensions[1]);
-      Config.get().updateScreenDimensions(dimensions[0], dimensions[1]);
-
       validate();
       repaint();
 
-      isFullscreen = true;
-
       setVisible(true);
+      syncViewport();
       canvas.requestFocus();
       canvas.requestFocusInWindow();
     } catch (Exception e) {
@@ -125,9 +120,6 @@ public class GameWindow extends Frame {
         setUndecorated(false);
         setResizable(true);
 
-        canvas.setSize(Config.screenWidth(), Config.screenHeight());
-        Config.get().updateScreenDimensions(Config.screenWidth(), Config.screenHeight());
-
         validate();
         repaint();
 
@@ -136,12 +128,20 @@ public class GameWindow extends Frame {
         pack();
         setLocationRelativeTo(null);
         setVisible(true);
+        syncViewport(); // no resize event is sent on exit
         canvas.requestFocus();
         canvas.requestFocusInWindow();
       } catch (Exception e) {
         System.err.println("Failed to exit fullscreen: " + e.getMessage());
       }
     }
+  }
+
+  /**
+   * Updates the viewport to the current canvas size.
+   */
+  private void syncViewport() {
+    Config.get().updateScreenDimensions(canvas.getWidth(), canvas.getHeight());
   }
 
   public boolean isFullscreen() {
