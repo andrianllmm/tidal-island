@@ -53,8 +53,11 @@ public class GameCanvas extends Canvas {
    */
   public void update() {
     gsm.update();
-    if (keys.isJustPressed(Action.TOGGLE_FULLSCREEN) && onToggleFullscreen != null) {
+    // Toggling recreates the window, which can drop key releases. Wait for the toggle key's release
+    // and clear any other held keys so none get stuck.
+    if (keys.isJustReleased(Action.TOGGLE_FULLSCREEN) && onToggleFullscreen != null) {
       onToggleFullscreen.run();
+      keys.releaseAll();
     }
   }
 
